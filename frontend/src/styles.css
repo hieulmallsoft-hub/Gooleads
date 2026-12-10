@@ -6951,3 +6951,141 @@ tbody tr:hover {
     gap: 3px;
   }
 }
+
+/* ─── AdMob revenue page ─────────────────────────────────────── */
+.navIcon-admob { background: #fffbeb; color: #d97706; }
+
+.admobSetup {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+.admobSetup p { margin: 0; color: var(--text-3); font-size: 13px; }
+.admobSetup code {
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+  background: #f1f5f9;
+  font-size: 12px;
+}
+
+.admobSyncNote {
+  color: var(--text-3);
+  font-size: 12.5px;
+  margin-top: -8px;
+}
+
+.admobFilterChip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--blue-200);
+  border-radius: var(--radius);
+  background: var(--blue-50);
+  color: var(--text-2);
+  font-size: 13px;
+}
+.admobFilterChip button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--blue-700);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admobKpi { cursor: default; }
+.admobKpi:hover { transform: none; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
+.admobKpi strong { font-size: 24px; }
+.admobKpi em {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+}
+.admobKpi em.positive { color: var(--green); }
+.admobKpi em.negative { color: var(--red); }
+.admobKpi em.neutral { color: var(--text-4); font-weight: 500; }
+
+.admobCard { overflow: visible; }
+.admobCardHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.admobCardHeader h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-1); }
+.admobCardHeader span { color: var(--text-4); font-size: 12px; }
+
+.admobGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+
+/* Chart: one series, brand blue; grid and axes stay recessive. */
+.admobChart { position: relative; padding: 10px 12px 4px; }
+.admobChart svg { display: block; width: 100%; height: auto; }
+.admobGridLine { stroke: #f1f5f9; stroke-width: 1; }
+.admobAxis { fill: var(--text-4); font-size: 11px; }
+.admobBar { fill: var(--blue-600); transition: fill var(--transition, 0.15s); }
+.admobBar.active { fill: var(--blue-800); }
+.admobTooltip {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 2px;
+  min-width: 150px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+  color: var(--text-2);
+  font-size: 12px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.admobTooltip strong { color: var(--text-1); font-size: 12.5px; }
+.admobEmptyChart { padding: 32px 18px; color: var(--text-3); font-size: 13px; text-align: center; }
+
+.admobTableScroll { max-height: 520px; overflow: auto; }
+.admobTableScroll td { padding: 9px 14px; border-bottom: 1px solid #f1f5f9; font-size: 13px; color: var(--text-2); }
+.admobTableScroll .num { text-align: right; font-variant-numeric: tabular-nums; }
+.admobTableScroll td.strong { color: var(--text-1); font-weight: 700; }
+.admobRow { cursor: pointer; }
+.admobRow:hover td { background: #f8fafc; }
+.admobRow.selected td { background: var(--blue-50); }
+.admobAppName {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-1);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.admobTableScroll small { display: block; color: var(--text-4); font-size: 11.5px; }
+
+.admobShare { display: flex; align-items: center; gap: 8px; min-width: 110px; }
+.admobShare div { height: 6px; border-radius: 3px; background: var(--blue-600); }
+.admobShare span { color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1100px) {
+  .admobGrid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .admobKpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admobKpi strong { font-size: 20px; }
+}

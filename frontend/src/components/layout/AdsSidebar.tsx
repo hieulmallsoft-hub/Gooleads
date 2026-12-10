@@ -2,6 +2,7 @@ import {
   BarChart3,
   Bot,
   ChartNoAxesCombined,
+  Coins,
   Eye,
   FileText,
   BookOpen,
@@ -77,6 +78,14 @@ export function AdsSidebar({
             <div className="navIconBox navIcon-impact"><ChartNoAxesCombined size={15} /></div>
             <span>Theo dõi tác động ROI</span>
             <span className="navPillBadge">New</span>
+          </button>
+          <button
+            type="button"
+            className={operationsSection === 'admob' ? 'active' : ''}
+            onClick={navAction(() => onOpenOperations('admob'))}
+          >
+            <div className="navIconBox navIcon-admob"><Coins size={15} /></div>
+            <span>Doanh thu AdMob</span>
           </button>
           <button
             type="button"
