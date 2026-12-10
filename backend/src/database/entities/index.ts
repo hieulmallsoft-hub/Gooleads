@@ -3,6 +3,9 @@ import { AdAssetLinkEntity } from './ad-asset-link.entity';
 import { AdGroupDailyMetricEntity } from './ad-group-daily-metric.entity';
 import { AdGroupEntity } from './ad-group.entity';
 import { AdEntity } from './ad.entity';
+import { AdmobAccountEntity } from './admob-account.entity';
+import { AdmobAppEntity } from './admob-app.entity';
+import { AdmobDailyMetricEntity } from './admob-daily-metric.entity';
 import { AiReviewRunEntity } from './ai-review-run.entity';
 import { AiSuggestionDecisionEntity } from './ai-suggestion-decision.entity';
 import { AiSuggestionVariantEntity } from './ai-suggestion-variant.entity';
@@ -70,4 +73,7 @@ export const DATABASE_ENTITIES = [
   AutomationRunEntity,
   AutomationRunItemEntity,
   AuditLogEntity,
+  AdmobAccountEntity,
+  AdmobAppEntity,
+  AdmobDailyMetricEntity,
 ];

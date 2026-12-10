@@ -5,6 +5,7 @@ import { WorkspacesModule } from './modules/workspaces/workspaces.module';
 import { CreativeOperationsModule } from './modules/creative-operations/creative-operations.module';
 import { CampaignGroupsModule } from './modules/campaign-groups/campaign-groups.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { AdmobModule } from './admob/admob.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { AuthModule } from './modules/auth/auth.module';
     GoogleAdsModule,
     CreativeOperationsModule,
     CampaignGroupsModule,
+    AdmobModule,
   ],
 })
 export class AppModule {}
