@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { AdAssetDailyMetricEntity } from '../database/entities/ad-asset-daily-metric.entity';
 import { AdAssetLinkEntity } from '../database/entities/ad-asset-link.entity';
@@ -17,6 +17,27 @@ import {
   GoogleAdsSyncAsset,
   GoogleAdsSyncCampaign,
 } from './google-ads.service';
+
+// Values allowed by the performance_label CHECK constraints (migration 001).
+const STORED_PERFORMANCE_LABELS = new Set([
+  'UNSPECIFIED', 'UNKNOWN', 'PENDING', 'LEARNING', 'LOW', 'GOOD', 'BEST',
+]);
+const warnedPerformanceLabels = new Set<string>();
+
+/**
+ * Newer Google Ads API versions add asset performance labels; store any label the
+ * database does not know as UNKNOWN instead of failing the whole sync.
+ */
+export function normalizePerformanceLabel(value: string | null | undefined) {
+  const label = String(value ?? '').trim().toUpperCase();
+  if (!label) return 'UNKNOWN';
+  if (STORED_PERFORMANCE_LABELS.has(label)) return label;
+  if (!warnedPerformanceLabels.has(label)) {
+    warnedPerformanceLabels.add(label);
+    new Logger('GoogleAdsSyncService').warn(`Unsupported asset performance label "${label}" stored as UNKNOWN`);
+  }
+  return 'UNKNOWN';
+}
 
 @Injectable()
 export class GoogleAdsSyncService {
@@ -414,7 +435,7 @@ export class GoogleAdsSyncService {
           fieldType: item.fieldType,
           occurrenceIndex: 0,
           enabled: true,
-          performanceLabel: item.performanceLabel || 'UNKNOWN',
+          performanceLabel: normalizePerformanceLabel(item.performanceLabel),
           firstSeenAt: existingLinkMap.get(key)?.firstSeenAt ?? now,
           lastSeenAt: now,
         };
@@ -482,7 +503,7 @@ export class GoogleAdsSyncService {
               adAssetLinkId: link.id,
               metricDate: item.date,
               syncRunId: syncRun.id,
-              performanceLabel: item.performanceLabel || 'UNKNOWN',
+              performanceLabel: normalizePerformanceLabel(item.performanceLabel),
               impressions: String(item.impressions),
               clicks: String(item.clicks),
               costMicros: String(item.costMicros),

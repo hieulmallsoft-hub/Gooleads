@@ -146,7 +146,7 @@ export class GoogleAdsApiService {
         process.env.DEFAULT_GOOGLE_ADS_CUSTOMER_ID ?? '9920642691',
       ),
       keyFilePath: resolvedKeyFilePath,
-      apiVersion: process.env.GOOGLE_ADS_API_VERSION ?? 'v22',
+      apiVersion: process.env.GOOGLE_ADS_API_VERSION ?? 'v24',
     };
   }
 
