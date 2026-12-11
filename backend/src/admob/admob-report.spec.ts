@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { normalizePublisherId } from './admob-api.service';
-import { appleIconFromLookup, fetchStoreIcon, playIconFromHtml } from './admob-icon';
+import { appleIconFromLookup, playIconFromHtml } from './admob-icon';
+import { fetchStoreListing } from './store-listing';
 import {
   chunkDateRange,
   deriveRatios,
@@ -122,6 +123,6 @@ test('extracts store icons from Google Play and Apple lookups', async () => {
     urls.push(url);
     return new Response(JSON.stringify({ results: [{ artworkUrl100: 'https://is1.mzstatic.com/b.png' }] }));
   }) as typeof fetch;
-  assert.equal(await fetchStoreIcon('IOS', '123456', fakeFetch), 'https://is1.mzstatic.com/b.png');
+  assert.equal((await fetchStoreListing('123456', null, fakeFetch))?.iconUrl, 'https://is1.mzstatic.com/b.png');
   assert.match(urls[0], /itunes\.apple\.com\/lookup\?id=123456/);
 });

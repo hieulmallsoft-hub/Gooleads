@@ -7,15 +7,18 @@ import {
   Logger,
   Post,
   Query,
+  Req,
   ServiceUnavailableException,
   UseGuards,
 } from '@nestjs/common';
-import { AuthGuard } from '../modules/auth/auth.guard';
+import { AuthGuard, type AuthenticatedUser } from '../modules/auth/auth.guard';
 import { RequirePermissions } from '../modules/auth/permissions.decorator';
 import { AdmobApiError, AdmobApiService, normalizePublisherId } from './admob-api.service';
 import { daysBetween, isIsoDate } from './admob-report';
 import { AdmobReportService, type AdmobGroupBy } from './admob-report.service';
 import { AdmobSyncService } from './admob-sync.service';
+import { StoreListingService } from './store-listing.service';
+import { StoresService } from './stores.service';
 
 const GROUP_BY = new Set<AdmobGroupBy>(['date', 'app', 'country', 'app_date']);
 const MAX_SYNC_DAYS = 400;
@@ -32,6 +35,8 @@ export class AdmobController {
     private readonly api: AdmobApiService,
     private readonly syncService: AdmobSyncService,
     private readonly reportService: AdmobReportService,
+    private readonly storesService: StoresService,
+    private readonly storeListings: StoreListingService,
   ) {}
 
   @Get('status')
@@ -135,6 +140,32 @@ export class AdmobController {
       appId: appId?.trim() || undefined,
       countryCode: countryCode?.trim() || undefined,
     });
+  }
+
+  /**
+   * Per store (Google Play / App Store developer account): each app's Google Ads
+   * App campaigns and AdMob earnings, with profit in one currency.
+   */
+  @Get('stores')
+  async stores(
+    @Query('startDate') startDate: string | undefined,
+    @Query('endDate') endDate: string | undefined,
+    @Req() request: { user: AuthenticatedUser },
+  ) {
+    if (!startDate || !endDate || !isIsoDate(startDate) || !isIsoDate(endDate)) {
+      throw new BadRequestException('startDate và endDate phải có dạng YYYY-MM-DD');
+    }
+    if (daysBetween(startDate, endDate) < 0) {
+      throw new BadRequestException('startDate phải trước hoặc bằng endDate');
+    }
+    const result = await this.storesService.getStores(request.user, startDate, endDate);
+    // Apps without a known developer yet: look them up in the background.
+    if (result.stores.some((store) => store.id === 'unknown')) {
+      void this.storeListings.refreshDue().catch((error: unknown) => {
+        this.logger.warn(`Store listing refresh failed: ${error instanceof Error ? error.message : String(error)}`);
+      });
+    }
+    return result;
   }
 
   private assertConfigured() {

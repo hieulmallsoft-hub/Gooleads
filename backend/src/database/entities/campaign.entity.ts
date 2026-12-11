@@ -17,4 +17,7 @@ export class CampaignEntity extends GoogleResourceEntity {
 
   @Column({ name: 'channel_type', type: 'varchar', length: 80, nullable: true })
   channelType!: string | null;
+
+  @Column({ name: 'app_id', type: 'varchar', length: 300, nullable: true })
+  appId!: string | null;
 }

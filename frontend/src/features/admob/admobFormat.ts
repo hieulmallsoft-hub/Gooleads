@@ -57,9 +57,17 @@ export function previousRange(range: DateRange): DateRange {
   return { startDate: addDays(range.startDate, -length), endDate: addDays(range.startDate, -1) };
 }
 
-export function percentChange(current: number | null | undefined, previous: number | null | undefined) {
+/**
+ * Period-over-period change. 'new' when the previous period was (almost) empty:
+ * zero, or under 1% of the current value, where a percentage is meaningless.
+ */
+export function percentChange(
+  current: number | null | undefined,
+  previous: number | null | undefined,
+): number | 'new' | null {
   if (current === null || current === undefined || previous === null || previous === undefined) return null;
-  if (previous === 0) return null;
+  if (previous === 0) return current === 0 ? null : 'new';
+  if (Math.abs(previous) * 100 < Math.abs(current)) return 'new';
   return (current - previous) / Math.abs(previous);
 }
 

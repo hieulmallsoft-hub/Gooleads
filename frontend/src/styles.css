@@ -7108,3 +7108,47 @@ tbody tr:hover {
   .admobKpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admobKpi strong { font-size: 20px; }
 }
+
+/* ─── Profit per store ───────────────────────────────────────── */
+.navIcon-stores { background: #f0fdfa; color: #0d9488; }
+
+.storeCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.storeCard { gap: 4px; }
+.impactSummaryCard.storeCard span.storeCardName {
+  color: var(--text-1);
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.storeCard small { color: var(--text-4); font-size: 12px; }
+.storeCard .storeProfit { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin: 4px 0; }
+.storeCard dl { display: grid; gap: 3px; margin: 0; }
+.storeCard dl div { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+.storeCard dt { color: var(--text-3); }
+.storeCard dd { margin: 0; color: var(--text-1); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.storeProfit { font-weight: 700; font-variant-numeric: tabular-nums; }
+.storeProfit.positive { color: var(--green); }
+.storeProfit.negative { color: var(--red); }
+
+.storeTable { max-height: none; }
+.storeTable tfoot td {
+  padding: 10px 14px;
+  border-top: 2px solid var(--border);
+  background: #f8fafc;
+  color: var(--text-1);
+  font-weight: 700;
+  font-size: 13px;
+}
+.storeTable .admobAppCell > svg { color: var(--text-4); flex-shrink: 0; }
+.storeCampaignRow > td { padding: 0 14px 12px 56px !important; background: #fbfdff; }
+.storeCampaigns { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.storeCampaigns th { position: static; height: auto; padding: 7px 10px; }
+.storeCampaigns td { padding: 7px 10px; font-size: 12.5px; }
+.storeCampaigns small { display: block; color: var(--text-4); font-size: 11px; }
+.storeNote { margin-top: 0; }

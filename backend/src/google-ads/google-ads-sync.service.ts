@@ -271,6 +271,7 @@ export class GoogleAdsSyncService {
         name: item.name,
         status: item.status,
         channelType: item.channelType || null,
+        appId: item.appId || null,
         firstSeenAt: existingCampaignMap.get(item.id)?.firstSeenAt ?? now,
         lastSeenAt: now,
       })),

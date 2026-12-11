@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ArrowDownRight, ArrowUpRight, Coins, RefreshCw, X } from 'lucide-react';
 import { apiFetch, extractApiError, parseJsonSafe } from '../../api/client';
+import { AppIcon } from './AppIcon';
 import {
   addDays,
   admobPresetRange,
@@ -397,9 +398,11 @@ function KpiCard({
     <div className="impactSummaryCard admobKpi">
       <span>{label}</span>
       <strong>{value}</strong>
-      <em className={change === null ? 'neutral' : change >= 0 ? 'positive' : 'negative'}>
+      <em className={change === null || change === 'new' ? 'neutral' : change >= 0 ? 'positive' : 'negative'}>
         {change === null ? (
           'Chưa có kỳ trước để so sánh'
+        ) : change === 'new' ? (
+          'Mới, kỳ trước gần như chưa có số liệu'
         ) : (
           <>
             {change >= 0 ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
@@ -577,26 +580,6 @@ function AppTable({
         </tbody>
       </table>
     </div>
-  );
-}
-
-/** Store icon, or the app's initial when there is no icon or it fails to load. */
-function AppIcon({ name, iconUrl }: { name: string; iconUrl: string | null }) {
-  const [failed, setFailed] = useState(false);
-  if (!iconUrl || failed) {
-    return <span className="admobAppIcon placeholder" aria-hidden="true">{name.trim().charAt(0).toUpperCase() || '?'}</span>;
-  }
-  return (
-    <img
-      className="admobAppIcon"
-      src={iconUrl}
-      alt=""
-      width={36}
-      height={36}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-    />
   );
 }
 

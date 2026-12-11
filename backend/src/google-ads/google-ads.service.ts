@@ -337,6 +337,7 @@ export type GoogleAdsSyncCampaign = {
   name: string;
   status: string;
   channelType: string;
+  appId: string;
   date: string;
   impressions: number;
   clicks: number;
@@ -845,7 +846,8 @@ export class GoogleAdsService {
     const adGroupFilter = adGroupId ? `ad_group.id = ${adGroupId} AND` : '';
     const campaignStatusQuery = `
       SELECT campaign.id, campaign.resource_name, campaign.name,
-             campaign.status, campaign.advertising_channel_type
+             campaign.status, campaign.advertising_channel_type,
+             campaign.app_campaign_setting.app_id
       FROM campaign
       WHERE campaign.status != REMOVED
     `;
@@ -976,6 +978,13 @@ export class GoogleAdsService {
       ...(campaignResponse.results ?? []),
       ...(campaignStatusResponse.results ?? []),
     ];
+    // Only the status query selects app_campaign_setting; metric rows reuse it by campaign id.
+    const appIdByCampaign = new Map<string, string>(
+      (campaignStatusResponse.results ?? []).map((row: any) => [
+        String(row.campaign?.id ?? ''),
+        String(row.campaign?.appCampaignSetting?.appId ?? ''),
+      ]),
+    );
     const campaigns: GoogleAdsSyncCampaign[] = campaignRows
       .filter((row: any) => selectedCampaignIds.has(String(row.campaign?.id ?? '')))
       .map(
@@ -985,6 +994,7 @@ export class GoogleAdsService {
         name: String(row.campaign?.name ?? ''),
         status: String(row.campaign?.status ?? 'UNKNOWN'),
         channelType: String(row.campaign?.advertisingChannelType ?? ''),
+        appId: appIdByCampaign.get(String(row.campaign?.id ?? '')) ?? '',
         date: String(row.segments?.date ?? ''),
         impressions: Number(row.metrics?.impressions ?? 0),
         clicks: Number(row.metrics?.clicks ?? 0),

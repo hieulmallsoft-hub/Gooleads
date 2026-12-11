@@ -9,6 +9,7 @@ import {
   MousePointerClick,
   Settings,
   Sparkles,
+  Store,
   Zap,
   X,
 } from 'lucide-react';
@@ -86,6 +87,14 @@ export function AdsSidebar({
           >
             <div className="navIconBox navIcon-admob"><Coins size={15} /></div>
             <span>Doanh thu AdMob</span>
+          </button>
+          <button
+            type="button"
+            className={operationsSection === 'stores' ? 'active' : ''}
+            onClick={navAction(() => onOpenOperations('stores'))}
+          >
+            <div className="navIconBox navIcon-stores"><Store size={15} /></div>
+            <span>Lợi nhuận theo store</span>
           </button>
           <button
             type="button"

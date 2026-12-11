@@ -8,6 +8,7 @@ import { OperationsPanel, type OperationsSection } from './components/Operations
 import { ChangeImpactPanel } from './features/change-impact/ChangeImpactPanel';
 import { UserGuidePage } from './features/guide/UserGuidePage';
 import { AdmobPanel } from './features/admob/AdmobPanel';
+import { StoresPanel } from './features/admob/StoresPanel';
 import { LoginPage } from './components/auth/LoginPage';
 import { AdsSidebar } from './components/layout/AdsSidebar';
 import { AdsTopbar } from './components/layout/AdsTopbar';
@@ -145,6 +146,7 @@ function normalizeStoredOperationsSection(value: unknown): OperationsSection | n
     value === 'recommendations' ||
     value === 'impact' ||
     value === 'admob' ||
+    value === 'stores' ||
     value === 'automation' ||
     value === 'keywords' ||
     value === 'settings' ||
@@ -2099,6 +2101,8 @@ export default function App() {
             />
           ) : operationsSection === 'admob' ? (
             <AdmobPanel canSync={Boolean(authUser?.permissions.includes('accounts.manage'))} />
+          ) : operationsSection === 'stores' ? (
+            <StoresPanel />
           ) : operationsSection === 'guide' ? (
             <UserGuidePage />
           ) : (

@@ -26,7 +26,10 @@ describe('admobFormat', () => {
   it('computes period-over-period change only when the previous value is usable', () => {
     expect(percentChange(120, 100)).toBeCloseTo(0.2);
     expect(percentChange(80, 100)).toBeCloseTo(-0.2);
-    expect(percentChange(10, 0)).toBeNull();
+    expect(percentChange(10, 0)).toBe('new');
+    expect(percentChange(0, 0)).toBeNull();
+    expect(percentChange(1627, 0.01)).toBe('new');
+    expect(percentChange(8.95, 1)).toBeCloseTo(7.95);
     expect(percentChange(null, 5)).toBeNull();
   });
 

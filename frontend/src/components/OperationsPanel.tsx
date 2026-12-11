@@ -20,7 +20,7 @@ import { extractApiError, parseJsonSafe } from '../api/client';
 import { getLanguageLabel, LANGUAGE_OPTIONS } from '../config/languages';
 import type { AuthUser, Campaign } from '../types/googleAds';
 
-export type OperationsSection = 'overview' | 'recommendations' | 'impact' | 'admob' | 'automation' | 'keywords' | 'settings' | 'guide';
+export type OperationsSection = 'overview' | 'recommendations' | 'impact' | 'admob' | 'stores' | 'automation' | 'keywords' | 'settings' | 'guide';
 
 type RequestFn = (path: string, options?: RequestInit) => Promise<Response>;
 
@@ -1434,6 +1434,7 @@ export function OperationsPanel({
     recommendations: 'Đề xuất',
     impact: 'Theo dõi thay đổi',
     admob: 'Doanh thu AdMob',
+    stores: 'Lợi nhuận theo store',
     automation: 'Automation',
     keywords: 'Quy tắc từ khóa AI',
     settings: 'Cài đặt',
@@ -1444,6 +1445,7 @@ export function OperationsPanel({
     recommendations: 'Phê duyệt hoặc từ chối đề xuất AI trước khi áp dụng.',
     impact: 'So sánh hiệu quả trước và sau khi thay đổi nội dung quảng cáo.',
     admob: 'Doanh thu quảng cáo trong app theo ngày, app và quốc gia.',
+    stores: 'Chi phí Google Ads và doanh thu AdMob theo tài khoản nhà phát triển.',
     automation: 'Chọn chiến dịch, nhóm quảng cáo và điều khiển AI định kỳ.',
     keywords: 'Từ khóa sản phẩm, thương hiệu, từ khóa phủ định và nội dung bị cấm.',
     settings: 'Quản lý tài khoản, quyền truy cập và trạng thái kết nối dịch vụ.',

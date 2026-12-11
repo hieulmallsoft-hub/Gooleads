@@ -2,14 +2,13 @@ import { ConflictException, Injectable, Logger, NotFoundException } from '@nestj
 import { DataSource } from 'typeorm';
 import { AdmobAccountEntity } from '../database/entities/admob-account.entity';
 import { AdmobApiService, normalizePublisherId, type AdmobApiApp } from './admob-api.service';
-import { fetchStoreIcon } from './admob-icon';
 import { addDays, chunkDateRange, todayInTimeZone, type AdmobMetricRow } from './admob-report';
+import { StoreListingService } from './store-listing.service';
 
 const UPSERT_BATCH_SIZE = 500;
 // DATE x APP x COUNTRY can reach thousands of rows per day; 7-day chunks keep
 // each report well under the 100k row cap.
 const REPORT_CHUNK_DAYS = 7;
-const ICON_REFRESH_DAYS = 7;
 
 export type AdmobSyncResult = {
   publisherId: string;
@@ -27,6 +26,7 @@ export class AdmobSyncService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly api: AdmobApiService,
+    private readonly storeListings: StoreListingService,
   ) {}
 
   isRunning(publisherId: string) {
@@ -96,7 +96,6 @@ export class AdmobSyncService {
     try {
       const apps = await this.api.listApps(publisherId);
       await this.upsertApps(account.id, apps);
-      await this.refreshIcons(account.id);
 
       let rowCount = 0;
       for (const chunk of chunkDateRange(startDate, endDate, REPORT_CHUNK_DAYS)) {
@@ -118,6 +117,11 @@ export class AdmobSyncService {
         lastSyncError: null,
       });
       this.logger.log(`AdMob ${publisherId} synced ${startDate}..${endDate}: ${rowCount} rows`);
+      // Icons and developer accounts ("stores") for AdMob apps and App campaigns.
+      // Can mean many store page lookups, so run in the background; never fails the sync.
+      void this.storeListings.refreshDue().catch((error: unknown) => {
+        this.logger.warn(`Store listing refresh failed: ${error instanceof Error ? error.message : String(error)}`);
+      });
       return { publisherId, startDate, endDate, apps: apps.length, rows: rowCount };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -155,32 +159,6 @@ export class AdmobSyncService {
            approval_state = EXCLUDED.approval_state,
            updated_at = NOW()`,
         params,
-      );
-    }
-  }
-
-  /** Store icons for apps not checked in the last ICON_REFRESH_DAYS days; never fails the sync. */
-  private async refreshIcons(accountId: string) {
-    const apps: Array<{ id: string; platform: string | null; appStoreId: string }> = await this.dataSource.query(
-      `SELECT id, platform, app_store_id AS "appStoreId"
-       FROM admob_apps
-       WHERE account_id = $1
-         AND app_store_id IS NOT NULL
-         AND (icon_checked_at IS NULL OR icon_checked_at < NOW() - make_interval(days => $2))`,
-      [accountId, ICON_REFRESH_DAYS],
-    );
-    for (const app of apps) {
-      let iconUrl: string | null = null;
-      try {
-        iconUrl = await fetchStoreIcon(app.platform, app.appStoreId);
-      } catch (error) {
-        this.logger.warn(
-          `AdMob icon lookup failed for ${app.appStoreId}: ${error instanceof Error ? error.message : String(error)}`,
-        );
-      }
-      await this.dataSource.query(
-        `UPDATE admob_apps SET icon_url = COALESCE($2, icon_url), icon_checked_at = NOW() WHERE id = $1`,
-        [app.id, iconUrl],
       );
     }
   }
