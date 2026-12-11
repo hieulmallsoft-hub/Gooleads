@@ -207,6 +207,15 @@ export class GoogleAdsSyncService {
       syncRun.completedAt = new Date();
       syncRun.metadata = { ...syncRun.metadata, ...result.counts };
       account.lastSyncedAt = syncRun.completedAt;
+      try {
+        const info = await this.googleAdsService.getCustomerInfo(customerId);
+        account.currencyCode = info.currencyCode ?? account.currencyCode;
+        account.timeZone = info.timeZone ?? account.timeZone;
+      } catch (error) {
+        new Logger('GoogleAdsSyncService').warn(
+          `Could not read currency for ${customerId}: ${error instanceof Error ? error.message : error}`,
+        );
+      }
       await syncRunRepository.save(syncRun);
       await accountRepository.save(account);
 

@@ -842,6 +842,19 @@ export class GoogleAdsService {
     return account?.currencyCode?.trim().toUpperCase() || null;
   }
 
+  /** Account currency and time zone, as Google Ads reports them. */
+  async getCustomerInfo(customerId: string) {
+    const response = await this.search(
+      customerId,
+      'SELECT customer.currency_code, customer.time_zone FROM customer LIMIT 1',
+    );
+    const customer = response?.results?.[0]?.customer ?? {};
+    return {
+      currencyCode: String(customer.currencyCode ?? '').trim().toUpperCase() || null,
+      timeZone: String(customer.timeZone ?? '').trim() || null,
+    };
+  }
+
   async getSyncSnapshot(customerId: string, timeRange: string, adGroupId?: string) {
     const adGroupFilter = adGroupId ? `ad_group.id = ${adGroupId} AND` : '';
     const campaignStatusQuery = `
