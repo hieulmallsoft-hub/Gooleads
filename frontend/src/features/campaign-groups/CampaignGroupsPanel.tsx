@@ -3,6 +3,7 @@ import {
   Folder,
   FolderPlus,
   Pencil,
+  Store,
   Trash2,
   Users,
   X,
@@ -19,6 +20,13 @@ import type {
 const GROUP_COLORS = ['#1a73e8', '#188038', '#f9ab00', '#d93025', '#a142f4', '#007b83'];
 const SELECTED_GROUP_STORAGE_PREFIX = 'ggads:selected-campaign-group:';
 const ALL_CAMPAIGNS_GROUP_ID = '__all__';
+
+type CampaignStore = {
+  id: string;
+  name: string;
+  appCount: number;
+  campaignIds: string[];
+};
 
 export type CampaignGroupSelection = {
   id: string;
@@ -74,13 +82,31 @@ export function CampaignGroupsPanel({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [stores, setStores] = useState<CampaignStore[]>([]);
+  const [selectedStoreId, setSelectedStoreId] = useState('');
   const selectedGroup = groups.find((group) => group.id === selectedGroupId) ?? null;
+  const selectedStore = stores.find((store) => store.id === selectedStoreId) ?? null;
+
+  // Only stores with campaigns in the current list, counted against that list.
+  const visibleStores = useMemo(() => {
+    const campaignIds = new Set(campaigns.map((campaign) => campaign.id));
+    return stores
+      .map((store) => ({
+        ...store,
+        visibleCount: store.campaignIds.filter((id) => campaignIds.has(id)).length,
+      }))
+      .filter((store) => store.visibleCount > 0);
+  }, [campaigns, stores]);
 
   const selectedCampaigns = useMemo(() => {
-    if (!selectedGroup) return campaigns;
-    const memberIds = new Set(selectedGroup.campaigns.map((campaign) => campaign.id));
+    const memberIds = selectedStore
+      ? new Set(selectedStore.campaignIds)
+      : selectedGroup
+        ? new Set(selectedGroup.campaigns.map((campaign) => campaign.id))
+        : null;
+    if (!memberIds) return campaigns;
     return campaigns.filter((campaign) => memberIds.has(campaign.id));
-  }, [campaigns, selectedGroup]);
+  }, [campaigns, selectedGroup, selectedStore]);
 
   const metrics = useMemo(() => {
     const impressions = selectedCampaigns.reduce((sum, campaign) => sum + campaign.impressions, 0);
@@ -126,16 +152,42 @@ export function CampaignGroupsPanel({
     }
   }
 
+  async function loadStores() {
+    if (!customerId) return;
+    try {
+      const response = await apiFetch(
+        `/admob/stores/campaigns?${new URLSearchParams({ customerId })}`,
+      );
+      const body = await parseJsonSafe(response);
+      if (!response.ok) throw new Error(extractApiError(body, 'Không thể tải store'));
+      setStores((body as { stores: CampaignStore[] }).stores ?? []);
+    } catch {
+      // The store filter is optional; groups still work without it.
+      setStores([]);
+    }
+  }
+
   const loadGroupsEffect = useEffectEvent(loadGroups);
+  const loadStoresEffect = useEffectEvent(loadStores);
   const onFilterChangeEffect = useEffectEvent(onFilterChange);
 
   useEffect(() => {
     setSelectedGroupId('');
+    setSelectedStoreId('');
     onFilterChangeEffect(null);
     void loadGroupsEffect();
+    void loadStoresEffect();
   }, [customerId]);
 
   useEffect(() => {
+    if (selectedStore) {
+      onFilterChangeEffect({
+        id: `store:${selectedStore.id}`,
+        name: selectedStore.name,
+        campaignIds: selectedStore.campaignIds,
+      });
+      return;
+    }
     if (!selectedGroup) {
       onFilterChangeEffect(null);
       return;
@@ -147,7 +199,7 @@ export function CampaignGroupsPanel({
       name: selectedGroup.name,
       campaignIds: selectedGroup.campaigns.map((campaign) => campaign.id),
     });
-  }, [customerId, selectedGroup]);
+  }, [customerId, selectedGroup, selectedStore]);
 
   async function createGroup() {
     if (!canEdit) {
@@ -286,10 +338,11 @@ export function CampaignGroupsPanel({
       <div className="campaignGroupTabs">
         <button
           type="button"
-          className={!selectedGroupId ? 'active' : ''}
+          className={!selectedGroupId && !selectedStoreId ? 'active' : ''}
           onClick={() => {
             writeStoredGroupId(customerId, ALL_CAMPAIGNS_GROUP_ID);
             setSelectedGroupId('');
+            setSelectedStoreId('');
           }}
         >
           <Folder size={15} />
@@ -300,8 +353,11 @@ export function CampaignGroupsPanel({
           <button
             key={group.id}
             type="button"
-            className={selectedGroupId === group.id ? 'active' : ''}
-            onClick={() => setSelectedGroupId(group.id)}
+            className={selectedGroupId === group.id && !selectedStoreId ? 'active' : ''}
+            onClick={() => {
+              setSelectedStoreId('');
+              setSelectedGroupId(group.id);
+            }}
           >
             <i style={{ background: group.color }} />
             {group.name}
@@ -311,7 +367,48 @@ export function CampaignGroupsPanel({
         {loading ? <span className="campaignGroupsLoading">Đang tải nhóm...</span> : null}
       </div>
 
-      {selectedGroup ? (
+      {visibleStores.length ? (
+        <div className="campaignStoreTabs" aria-label="Lọc chiến dịch theo store">
+          <span className="campaignStoreLabel">
+            <Store size={14} />
+            Theo store
+          </span>
+          {visibleStores.map((store) => (
+            <button
+              key={store.id}
+              type="button"
+              className={selectedStoreId === store.id ? 'active' : ''}
+              title={`${store.appCount} app`}
+              onClick={() => setSelectedStoreId((current) => (current === store.id ? '' : store.id))}
+            >
+              {store.name}
+              <span>{store.visibleCount}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {selectedStore ? (
+        <div className="campaignGroupSummary">
+          <div className="groupIdentity">
+            <Store size={18} />
+            <div>
+              <strong>{selectedStore.name}</strong>
+              <span>{selectedCampaigns.length} chiến dịch · {selectedStore.appCount} app</span>
+            </div>
+          </div>
+          <div className="groupMetric"><span>Lượt hiển thị</span><strong>{formatNumber(metrics.impressions)}</strong></div>
+          <div className="groupMetric"><span>Chi phí</span><strong>{formatNumber(metrics.cost)}</strong></div>
+          <div className="groupMetric"><span>CTR</span><strong>{formatPercent(metrics.ctr)}</strong></div>
+          <div className="groupMetric"><span>Giá trị CĐ / chi phí</span><strong>{formatPercent(metrics.roas)}</strong></div>
+          <div className="groupActions">
+            <button className="secondaryButton" type="button" onClick={() => setSelectedStoreId('')}>
+              <X size={15} />
+              Bỏ lọc store
+            </button>
+          </div>
+        </div>
+      ) : selectedGroup ? (
         <div className="campaignGroupSummary">
           <div className="groupIdentity">
             <i style={{ background: selectedGroup.color }} />

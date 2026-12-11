@@ -18,6 +18,7 @@ import { daysBetween, isIsoDate } from './admob-report';
 import { AdmobReportService, type AdmobGroupBy } from './admob-report.service';
 import { AdmobSyncService } from './admob-sync.service';
 import { StoreListingService } from './store-listing.service';
+import { CampaignAccessService } from '../modules/auth/campaign-access.service';
 import { StoresService } from './stores.service';
 
 const GROUP_BY = new Set<AdmobGroupBy>(['date', 'app', 'country', 'app_date']);
@@ -37,6 +38,7 @@ export class AdmobController {
     private readonly reportService: AdmobReportService,
     private readonly storesService: StoresService,
     private readonly storeListings: StoreListingService,
+    private readonly campaignAccess: CampaignAccessService,
   ) {}
 
   @Get('status')
@@ -166,6 +168,18 @@ export class AdmobController {
       });
     }
     return result;
+  }
+
+  /** Stores of one Google Ads account with their campaign IDs (campaign list filter). */
+  @Get('stores/campaigns')
+  async campaignStores(
+    @Query('customerId') customerId: string | undefined,
+    @Req() request: { user: AuthenticatedUser },
+  ) {
+    const normalized = (customerId ?? '').replace(/\D/g, '');
+    if (!normalized) throw new BadRequestException('Thiếu customerId');
+    this.campaignAccess.assertCanViewCustomer(request.user, normalized);
+    return this.storesService.getCampaignStores(normalized);
   }
 
   private assertConfigured() {

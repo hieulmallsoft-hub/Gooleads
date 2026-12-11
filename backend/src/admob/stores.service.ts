@@ -210,6 +210,42 @@ export class StoresService {
     };
   }
 
+  /**
+   * Stores of one Google Ads account, each with the IDs of its App campaigns,
+   * for filtering the campaign list. Campaigns without an app are left out.
+   */
+  async getCampaignStores(customerId: string) {
+    const rows: { campaignId: string; appId: string; developerId: string | null; developerName: string | null }[] =
+      await this.dataSource.query(
+        `SELECT c.google_campaign_id AS "campaignId", c.app_id AS "appId",
+                l.developer_id AS "developerId", l.developer_name AS "developerName"
+         FROM campaigns c
+         JOIN google_ads_accounts ga ON ga.id = c.account_id
+         LEFT JOIN store_listings l ON l.app_store_id = c.app_id
+         WHERE ga.customer_id = $1 AND c.app_id IS NOT NULL AND c.app_id <> ''`,
+        [customerId],
+      );
+    const stores = new Map<string, { id: string; name: string; campaignIds: string[]; appIds: Set<string> }>();
+    for (const row of rows) {
+      const id = row.developerId ?? UNKNOWN_STORE;
+      const store = stores.get(id) ?? {
+        id,
+        name: row.developerName ?? 'Chưa xác định store',
+        campaignIds: [],
+        appIds: new Set<string>(),
+      };
+      store.campaignIds.push(String(row.campaignId));
+      store.appIds.add(row.appId);
+      stores.set(id, store);
+    }
+    const list = [...stores.values()].map(({ appIds, ...store }) => ({ ...store, appCount: appIds.size }));
+    list.sort((a, b) =>
+      Number(a.id === UNKNOWN_STORE) - Number(b.id === UNKNOWN_STORE)
+      || b.campaignIds.length - a.campaignIds.length
+      || a.name.localeCompare(b.name));
+    return { customerId, stores: list };
+  }
+
   private campaignRows(customerIds: string[], startDate: string, endDate: string): Promise<CampaignRow[]> {
     // Removed campaigns are kept only when they spent in the range.
     return this.dataSource.query(
