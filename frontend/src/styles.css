@@ -7076,6 +7076,25 @@ tbody tr:hover {
   text-align: left;
   cursor: pointer;
 }
+.admobAppCell { display: flex; align-items: center; gap: 10px; }
+.admobAppIcon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  object-fit: cover;
+  background: #fff;
+}
+.admobAppIcon.placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--blue-50);
+  color: var(--blue-700);
+  font-weight: 700;
+  font-size: 15px;
+}
 .admobTableScroll small { display: block; color: var(--text-4); font-size: 11.5px; }
 
 .admobShare { display: flex; align-items: center; gap: 8px; min-width: 110px; }

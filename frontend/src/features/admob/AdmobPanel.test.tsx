@@ -36,7 +36,7 @@ function mockApi(status: unknown) {
       const groupBy = url.searchParams.get('groupBy');
       const rows = groupBy === 'app'
         ? [
-            { appId: 'ca-app-pub-1~1', appName: 'Magnifier', platform: 'ANDROID', appStoreId: 'com.demo.magnifier', ...metrics(80, 20000) },
+            { appId: 'ca-app-pub-1~1', appName: 'Magnifier', platform: 'ANDROID', appStoreId: 'com.demo.magnifier', iconUrl: 'https://play-lh.googleusercontent.com/x=w128-h128', ...metrics(80, 20000) },
             { appId: 'ca-app-pub-1~2', appName: 'Voice Notes', platform: 'IOS', appStoreId: null, ...metrics(20, 8000) },
           ]
         : groupBy === 'country'
@@ -61,6 +61,17 @@ describe('AdmobPanel', () => {
     expect(screen.getByText('ADMOB_CLIENT_ID, ADMOB_REFRESH_TOKEN')).toBeInTheDocument();
   });
 
+  it('lets managers start the first sync before any account is discovered', async () => {
+    mockApi({ configured: true, missingConfig: [], accounts: [] });
+    render(<AdmobPanel canSync />);
+    expect(await screen.findByText('Chưa có tài khoản AdMob')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /Đồng bộ AdMob/ }));
+    const syncCall = vi.mocked(window.fetch).mock.calls.find(([url]) => String(url).includes('/admob/sync'));
+    expect(syncCall?.[1]?.method).toBe('POST');
+    expect(syncCall?.[1]?.body).toBe('{}');
+  });
+
   it('shows KPIs, apps and countries, and filters by app', async () => {
     mockApi({ configured: true, missingConfig: [], accounts: [account] });
     render(<AdmobPanel canSync={false} />);
@@ -70,6 +81,10 @@ describe('AdmobPanel', () => {
     expect(screen.getByText('Không xác định')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Biểu đồ doanh thu AdMob/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Đồng bộ AdMob/ })).not.toBeInTheDocument();
+
+    const icons = document.querySelectorAll('.admobAppIcon');
+    expect(icons[0].tagName).toBe('IMG');
+    expect(icons[1].textContent).toBe('V'); // no icon: initial of "Voice Notes"
 
     await userEvent.click(screen.getByRole('button', { name: 'Magnifier' }));
     const chip = await screen.findByText(/Đang xem app/);

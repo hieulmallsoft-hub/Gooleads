@@ -22,7 +22,7 @@ const GROUP_COLUMNS: Record<AdmobGroupBy, { select: string; group: string; order
   },
   app: {
     select: `m.app_id AS "appId", MAX(a.display_name) AS "appName", MAX(a.platform) AS "platform",
-             MAX(a.app_store_id) AS "appStoreId"`,
+             MAX(a.app_store_id) AS "appStoreId", MAX(a.icon_url) AS "iconUrl"`,
     group: 'm.app_id',
     order: 'SUM(m.estimated_earnings_micros) DESC',
   },
@@ -32,7 +32,7 @@ const GROUP_COLUMNS: Record<AdmobGroupBy, { select: string; group: string; order
     order: 'SUM(m.estimated_earnings_micros) DESC',
   },
   app_date: {
-    select: `m.app_id AS "appId", MAX(a.display_name) AS "appName",
+    select: `m.app_id AS "appId", MAX(a.display_name) AS "appName", MAX(a.icon_url) AS "iconUrl",
              to_char(m.metric_date, 'YYYY-MM-DD') AS "date"`,
     group: 'm.app_id, m.metric_date',
     order: 'm.app_id ASC, m.metric_date ASC',
@@ -71,7 +71,8 @@ export class AdmobReportService {
     const account = await this.getAccount(publisherId);
     return this.dataSource.query(
       `SELECT app_id AS "appId", display_name AS "displayName", platform,
-              app_store_id AS "appStoreId", approval_state AS "approvalState"
+              app_store_id AS "appStoreId", approval_state AS "approvalState",
+              icon_url AS "iconUrl"
        FROM admob_apps
        WHERE account_id = $1
        ORDER BY display_name ASC NULLS LAST, app_id ASC`,

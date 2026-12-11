@@ -21,4 +21,10 @@ export class AdmobAppEntity extends UuidTimestampEntity {
 
   @Column({ name: 'approval_state', type: 'varchar', length: 50, nullable: true })
   approvalState!: string | null;
+
+  @Column({ name: 'icon_url', type: 'text', nullable: true })
+  iconUrl!: string | null;
+
+  @Column({ name: 'icon_checked_at', type: 'timestamptz', nullable: true })
+  iconCheckedAt!: Date | null;
 }

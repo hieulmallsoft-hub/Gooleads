@@ -1,0 +1,3 @@
+ALTER TABLE admob_apps
+  ADD COLUMN IF NOT EXISTS icon_url TEXT,
+  ADD COLUMN IF NOT EXISTS icon_checked_at TIMESTAMPTZ;

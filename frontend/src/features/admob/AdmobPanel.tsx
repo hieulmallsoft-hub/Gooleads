@@ -49,6 +49,7 @@ type AppRow = AdmobMetrics & {
   appName: string | null;
   platform: string | null;
   appStoreId: string | null;
+  iconUrl?: string | null;
 };
 type DateRow = AdmobMetrics & { date: string };
 type CountryRow = AdmobMetrics & { countryCode: string };
@@ -104,6 +105,8 @@ export function AdmobPanel({ canSync }: AdmobPanelProps) {
   const account = status?.accounts.find((item) => item.publisherId === publisherId) ?? null;
   const range = useMemo(() => admobPresetRange(preset), [preset]);
   const syncRunning = syncing || account?.lastSyncStatus === 'RUNNING';
+  // Connected but the first sync has not discovered any account yet.
+  const waitingForAccounts = Boolean(status?.configured && status.accounts.length === 0);
 
   // Status: configuration and accounts.
   useEffect(() => {
@@ -126,23 +129,30 @@ export function AdmobPanel({ canSync }: AdmobPanelProps) {
     };
   }, [reloadKey]);
 
-  // Poll while a sync runs, then reload the report.
+  // Poll while a sync runs (or the first sync is still discovering accounts),
+  // then reload; give up after ~3 minutes so a failed sync does not poll forever.
   useEffect(() => {
-    if (!syncRunning) return;
+    if (!syncRunning && !waitingForAccounts) return;
+    let attempts = 0;
     const timer = window.setInterval(() => {
+      attempts += 1;
       void getJson<AdmobStatus>('/admob/status')
         .then((next) => {
-          setStatus(next);
-          const current = next.accounts.find((item) => item.publisherId === publisherId);
-          if (current?.lastSyncStatus !== 'RUNNING') {
+          const current = next.accounts.find((item) => item.publisherId === publisherId)
+            ?? next.accounts[0];
+          const finished = current ? current.lastSyncStatus !== 'RUNNING' : attempts >= 45;
+          if (finished) {
+            window.clearInterval(timer);
             setSyncing(false);
             setReloadKey((key) => key + 1);
+          } else {
+            setStatus(next);
           }
         })
         .catch(() => undefined);
     }, 4000);
     return () => window.clearInterval(timer);
-  }, [syncRunning, publisherId]);
+  }, [syncRunning, waitingForAccounts, publisherId]);
 
   // Reports for the selected account, range and app.
   useEffect(() => {
@@ -172,14 +182,14 @@ export function AdmobPanel({ canSync }: AdmobPanelProps) {
   }, [publisherId, range, selectedApp?.appId, reloadKey]);
 
   async function startSync() {
-    if (!publisherId) return;
     setError('');
     setSyncing(true);
     try {
       await getJson('/admob/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ publisherId }),
+        // Without publisherId the backend discovers accounts and syncs all of them.
+        body: JSON.stringify(publisherId ? { publisherId } : {}),
       });
     } catch (reason) {
       setSyncing(false);
@@ -201,7 +211,7 @@ export function AdmobPanel({ canSync }: AdmobPanelProps) {
             {account?.reportingTimeZone ? ` Ngày tính theo múi giờ ${account.reportingTimeZone}.` : ''}
           </p>
         </div>
-        {status?.accounts.length ? (
+        {status?.configured ? (
           <div className="impactActions">
             {status.accounts.length > 1 ? (
               <label>
@@ -221,6 +231,7 @@ export function AdmobPanel({ canSync }: AdmobPanelProps) {
                 </select>
               </label>
             ) : null}
+            {status.accounts.length ? (
             <label>
               Khoảng thời gian
               <select value={preset} onChange={(event) => setPreset(event.target.value as AdmobPreset)}>
@@ -229,12 +240,13 @@ export function AdmobPanel({ canSync }: AdmobPanelProps) {
                 ))}
               </select>
             </label>
+            ) : null}
             {canSync ? (
               <button
                 className="primaryButton"
                 type="button"
                 onClick={() => void startSync()}
-                disabled={syncRunning || !status.configured}
+                disabled={syncRunning}
               >
                 <RefreshCw size={15} className={syncRunning ? 'spin' : ''} />
                 {syncRunning ? 'Đang đồng bộ…' : 'Đồng bộ AdMob'}
@@ -259,7 +271,13 @@ export function AdmobPanel({ canSync }: AdmobPanelProps) {
       {status?.configured && !status.accounts.length ? (
         <div className="impactEmpty admobSetup">
           <strong>Chưa có tài khoản AdMob</strong>
-          <p>Backend sẽ tự lấy danh sách tài khoản trong lần đồng bộ đầu tiên (khoảng 1 phút sau khi khởi động).</p>
+          <p>
+            {syncRunning
+              ? 'Đang lấy dữ liệu từ AdMob, trang sẽ tự cập nhật khi xong.'
+              : canSync
+                ? 'Backend tự đồng bộ khoảng 1 phút sau khi khởi động. Bấm "Đồng bộ AdMob" để lấy ngay.'
+                : 'Backend tự đồng bộ khoảng 1 phút sau khi khởi động, trang sẽ tự cập nhật.'}
+          </p>
         </div>
       ) : null}
 
@@ -538,10 +556,15 @@ function AppTable({
               onClick={() => onSelect(row)}
             >
               <td>
-                <button type="button" className="admobAppName" onClick={(event) => { event.stopPropagation(); onSelect(row); }}>
-                  {row.appName ?? row.appId}
-                </button>
-                <small>{[row.platform, row.appStoreId].filter(Boolean).join(' · ') || row.appId}</small>
+                <div className="admobAppCell">
+                  <AppIcon name={row.appName ?? row.appId} iconUrl={row.iconUrl ?? null} />
+                  <div>
+                    <button type="button" className="admobAppName" onClick={(event) => { event.stopPropagation(); onSelect(row); }}>
+                      {row.appName ?? row.appId}
+                    </button>
+                    <small>{[row.platform, row.appStoreId].filter(Boolean).join(' · ') || row.appId}</small>
+                  </div>
+                </div>
               </td>
               <td className="num strong">{formatMoney(row.estimatedEarnings, currency)}</td>
               <td className="num">{formatInteger(row.impressions)}</td>
@@ -554,6 +577,26 @@ function AppTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Store icon, or the app's initial when there is no icon or it fails to load. */
+function AppIcon({ name, iconUrl }: { name: string; iconUrl: string | null }) {
+  const [failed, setFailed] = useState(false);
+  if (!iconUrl || failed) {
+    return <span className="admobAppIcon placeholder" aria-hidden="true">{name.trim().charAt(0).toUpperCase() || '?'}</span>;
+  }
+  return (
+    <img
+      className="admobAppIcon"
+      src={iconUrl}
+      alt=""
+      width={36}
+      height={36}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+    />
   );
 }
 

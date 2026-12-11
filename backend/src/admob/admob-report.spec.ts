@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { normalizePublisherId } from './admob-api.service';
+import { appleIconFromLookup, fetchStoreIcon, playIconFromHtml } from './admob-icon';
 import {
   chunkDateRange,
   deriveRatios,
@@ -105,4 +106,22 @@ test('derives eCPM, match rate, show rate and CTR from summed counts', () => {
 test('normalizes publisher ids', () => {
   assert.equal(normalizePublisherId('accounts/pub-123'), 'pub-123');
   assert.equal(normalizePublisherId(' 123 '), 'pub-123');
+});
+
+test('extracts store icons from Google Play and Apple lookups', async () => {
+  assert.equal(
+    playIconFromHtml('<meta property="og:image" content="https://play-lh.googleusercontent.com/abc=w526-h296">'),
+    'https://play-lh.googleusercontent.com/abc=w128-h128',
+  );
+  assert.equal(playIconFromHtml('<html></html>'), null);
+  assert.equal(appleIconFromLookup({ results: [{ artworkUrl512: 'https://is1.mzstatic.com/a.png' }] }), 'https://is1.mzstatic.com/a.png');
+  assert.equal(appleIconFromLookup({ results: [] }), null);
+
+  const urls: string[] = [];
+  const fakeFetch = (async (url: string) => {
+    urls.push(url);
+    return new Response(JSON.stringify({ results: [{ artworkUrl100: 'https://is1.mzstatic.com/b.png' }] }));
+  }) as typeof fetch;
+  assert.equal(await fetchStoreIcon('IOS', '123456', fakeFetch), 'https://is1.mzstatic.com/b.png');
+  assert.match(urls[0], /itunes\.apple\.com\/lookup\?id=123456/);
 });
